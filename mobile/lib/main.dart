@@ -18,12 +18,31 @@ class DonorKuApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = buildTheme().copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF231619),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
+
     return ChangeNotifierProvider(
       create: (_) => AuthProvider()..restore(),
       child: MaterialApp(
         title: 'DonorKu',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
+        theme: theme,
         builder: (context, child) => ColoredBox(
           color: const Color(0xFFF1E9E5),
           child: Center(
