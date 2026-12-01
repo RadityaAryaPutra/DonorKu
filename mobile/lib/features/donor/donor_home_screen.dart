@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import '../auth/auth_provider.dart';
 import 'donor_detail_screen.dart';
 import 'donor_models.dart';
@@ -67,57 +68,48 @@ class DonorHomeScreen extends StatelessWidget {
   List<Widget> _buildList(DonorProvider donor) {
     if (!donor.initialized) return const [];
     if (donor.error != null) {
-      return [
-        Text(donor.error!, style: const TextStyle(color: AppColors.primary)),
-      ];
+      return [ErrorBanner(donor.error!)];
     }
 
     final nearby = donor.nearby;
     if (nearby == null) {
       return const [
-        _Hint('Lengkapi profil donor untuk melihat permintaan di dekatmu.'),
+        EmptyState(
+          icon: Icons.person_pin_circle_outlined,
+          title: 'Profil belum lengkap',
+          message: 'Lengkapi golongan darah dan lokasimu di tab Profil agar permintaan di dekatmu muncul.',
+        ),
       ];
     }
     if (!nearby.eligible) {
-      return [_Hint(nearby.reason ?? 'Kamu belum dapat mendonor saat ini.')];
+      return [
+        EmptyState(
+          icon: Icons.event_repeat,
+          title: 'Belum layak donor',
+          message: nearby.reason ?? 'Kamu belum dapat mendonor saat ini.',
+        ),
+      ];
     }
     if (nearby.items.isEmpty) {
       return const [
-        _Hint(
-          'Belum ada permintaan yang cocok dalam radius ini. Coba perbesar radius.',
+        EmptyState(
+          icon: Icons.search_off,
+          title: 'Belum ada permintaan di radius ini',
+          message: 'Coba perbesar radius, atau tarik layar ke bawah untuk memuat ulang.',
         ),
       ];
     }
 
     return [
-      for (final item in nearby.items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _RequestCard(item: item),
+      for (final (i, item) in nearby.items.indexed)
+        FadeIn(
+          index: i,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _RequestCard(item: item),
+          ),
         ),
     ];
-  }
-}
-
-class _Hint extends StatelessWidget {
-  const _Hint(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: AppColors.muted, height: 1.4),
-      ),
-    );
   }
 }
 
@@ -144,9 +136,16 @@ class _RadiusChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: AppColors.border),
         ),
-        child: Text(
-          'Radius ${radius.toInt()} km',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Radius ${radius.toInt()} km',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.expand_more, size: 18, color: AppColors.muted),
+          ],
         ),
       ),
     );
@@ -212,7 +211,8 @@ class _StatusCard extends StatelessWidget {
               : 'Donor terakhir: ${formatDate(profile.lastDonationDate!)}')
         : (nearby?.reason ?? 'Belum dapat mendonor saat ini.');
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: color,
@@ -411,6 +411,7 @@ class _RequestCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),

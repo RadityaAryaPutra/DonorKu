@@ -237,7 +237,7 @@ class _AdminScreenState extends State<AdminScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (_error != null)
-                Text(_error!, style: const TextStyle(color: AppColors.primary))
+                ErrorBanner(_error!)
               else if (_items.isEmpty)
                 EmptyState(
                   icon: Icons.fact_check_outlined,
@@ -254,14 +254,17 @@ class _AdminScreenState extends State<AdminScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                for (final item in _items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _RequestCard(
-                      item: item,
-                      busy: _busyId == item.id,
-                      onVerify: () => _verify(item),
-                      onReject: () => _reject(item),
+                for (final (i, item) in _items.indexed)
+                  FadeIn(
+                    index: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _RequestCard(
+                        item: item,
+                        busy: _busyId == item.id,
+                        onVerify: () => _verify(item),
+                        onReject: () => _reject(item),
+                      ),
                     ),
                   ),
               ],
@@ -384,9 +387,6 @@ class _RequestCard extends StatelessWidget {
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
                   ),
                   onPressed: busy ? null : onReject,
                   child: const Text('Tolak'),

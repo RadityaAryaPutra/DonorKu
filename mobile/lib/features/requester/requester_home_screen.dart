@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import 'create_request_screen.dart';
 import 'request_detail_screen.dart';
 import 'requester_models.dart';
@@ -62,6 +63,7 @@ class _RequesterHomeScreenState extends State<RequesterHomeScreen> {
           ),
           const SizedBox(height: 16),
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: [
               ButtonSegment(
                 value: false,
@@ -82,40 +84,29 @@ class _RequesterHomeScreenState extends State<RequesterHomeScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (data.error != null)
-            Text(data.error!, style: const TextStyle(color: AppColors.primary))
+            ErrorBanner(data.error!)
           else if (list.isEmpty)
-            _Hint(
-              _showClosed ? 'Belum ada permintaan yang selesai.' : 'Belum ada permintaan aktif. Klik Buat untuk membuat permintaan darah.',
-            )
+            _showClosed
+                ? const EmptyState(
+                    icon: Icons.history,
+                    title: 'Belum ada riwayat',
+                    message: 'Permintaan yang sudah terpenuhi, ditolak, atau kedaluwarsa akan muncul di sini.',
+                  )
+                : const EmptyState(
+                    icon: Icons.bloodtype_outlined,
+                    title: 'Belum ada permintaan aktif',
+                    message: 'Ketuk Buat untuk meminta darah. Setelah diverifikasi admin, pendonor di sekitar akan melihatnya.',
+                  )
           else
-            for (final item in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _MyRequestCard(item: item),
+            for (final (i, item) in list.indexed)
+              FadeIn(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _MyRequestCard(item: item),
+                ),
               ),
         ],
-      ),
-    );
-  }
-}
-
-class _Hint extends StatelessWidget {
-  const _Hint(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: AppColors.muted, height: 1.4),
       ),
     );
   }
@@ -147,7 +138,6 @@ class _MyRequestCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        // Detail dan persetujuan pendonor dikerjakan di langkah berikutnya.
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => ChangeNotifierProvider.value(
@@ -233,6 +223,7 @@ class _MyRequestCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const Icon(Icons.chevron_right, color: AppColors.muted),
                 ],
               ),
               if (showProgress) ...[
@@ -257,15 +248,7 @@ class _MyRequestCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 8,
-                    color: AppColors.teal,
-                    backgroundColor: const Color(0xFFF0E6E3),
-                  ),
-                ),
+                AnimatedProgressBar(value: ratio),
               ],
               if (item.status == 'ditolak' && item.rejectionReason != null) ...[
                 const SizedBox(height: 10),

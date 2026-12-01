@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import 'requester_models.dart';
 import 'requester_provider.dart';
 import 'requester_repository.dart';
@@ -122,10 +123,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (request == null)
-                Text(
-                  _error ?? 'Permintaan tidak ditemukan.',
-                  style: const TextStyle(color: AppColors.primary),
-                )
+                ErrorBanner(_error ?? 'Permintaan tidak ditemukan.')
               else ...[
                 _HeaderCard(request: request),
                 const SizedBox(height: 20),
@@ -163,23 +161,26 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       if (_responses.isEmpty)
         const _Hint('Belum ada pendonor yang menyatakan bersedia.')
       else
-        for (final item in _responses)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _ResponseCard(
-              item: item,
-              busy: _busyId == item.id,
-              onApprove: () => _act(
-                item.id,
-                () => _repo.approve(item.id),
-                'Pendonor disetujui.',
+        for (final (i, item) in _responses.indexed)
+          FadeIn(
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _ResponseCard(
+                item: item,
+                busy: _busyId == item.id,
+                onApprove: () => _act(
+                  item.id,
+                  () => _repo.approve(item.id),
+                  'Pendonor disetujui.',
+                ),
+                onReject: () => _act(
+                  item.id,
+                  () => _repo.reject(item.id),
+                  'Pendonor ditolak.',
+                ),
+                onComplete: () => _confirmComplete(item),
               ),
-              onReject: () => _act(
-                item.id,
-                () => _repo.reject(item.id),
-                'Pendonor ditolak.',
-              ),
-              onComplete: () => _confirmComplete(item),
             ),
           ),
     ];
@@ -305,15 +306,7 @@ class _HeaderCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 8,
-                color: AppColors.teal,
-                backgroundColor: const Color(0xFFF0E6E3),
-              ),
-            ),
+            AnimatedProgressBar(value: ratio),
           ],
         ],
       ),
@@ -441,9 +434,6 @@ class _ResponseCard extends StatelessWidget {
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
                   ),
                   onPressed: busy ? null : onReject,
                   child: const Text('Tolak'),
@@ -459,9 +449,6 @@ class _ResponseCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
                     ),
                     onPressed: phone.isEmpty
                         ? null
