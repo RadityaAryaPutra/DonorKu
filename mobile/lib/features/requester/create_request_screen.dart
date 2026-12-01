@@ -166,8 +166,61 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        '$_bloodType$_rhesus',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Kamu meminta',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '$_units kantong darah $_bloodType$_rhesus',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const _SectionTitle('Data pasien'),
               TextFormField(
                 controller: _patient,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Inisial pasien',
                   hintText: 'Contoh: Bpk. S.',
@@ -181,6 +234,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               ),
               const SizedBox(height: 8),
               SegmentedButton<String>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'A', label: Text('A')),
                   ButtonSegment(value: 'B', label: Text('B')),
@@ -197,6 +251,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               ),
               const SizedBox(height: 8),
               SegmentedButton<String>(
+                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: '+', label: Text('Positif (+)')),
                   ButtonSegment(value: '-', label: Text('Negatif (-)')),
@@ -209,42 +264,55 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 'Jumlah kantong',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: _units > 1
-                        ? () => setState(() => _units--)
-                        : null,
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text(
-                    '$_units kantong',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _units < 10
-                        ? () => setState(() => _units++)
-                        : null,
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                ],
-              ),
               const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFD9CCC8)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      onPressed: _units > 1
+                          ? () => setState(() => _units--)
+                          : null,
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text(
+                      '$_units kantong',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _units < 10
+                          ? () => setState(() => _units++)
+                          : null,
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                ),
+              ),
+              const _SectionTitle('Rumah sakit'),
               TextFormField(
                 controller: _hospital,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Nama rumah sakit',
+                  prefixIcon: Icon(Icons.local_hospital_outlined),
                 ),
                 validator: (v) => _required(v, 'Nama rumah sakit wajib diisi'),
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _address,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Alamat rumah sakit (opsional)',
+                  prefixIcon: Icon(Icons.place_outlined),
                 ),
               ),
               const SizedBox(height: 16),
@@ -254,6 +322,7 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               ),
               const SizedBox(height: 8),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: TextFormField(
@@ -280,14 +349,21 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
               TextButton.icon(
                 onPressed: _locating ? null : _useMyLocation,
-                icon: const Icon(Icons.my_location),
+                icon: _locating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
                 label: Text(
                   _locating ? 'Mencari lokasi...' : 'Gunakan lokasi saya',
                 ),
               ),
-              const SizedBox(height: 8),
+              const _SectionTitle('Waktu dan catatan'),
               const Text(
                 'Dibutuhkan paling lambat',
                 style: TextStyle(fontWeight: FontWeight.w700),
@@ -296,9 +372,11 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  alignment: Alignment.centerLeft,
+                  backgroundColor: Colors.white,
+                  foregroundColor: _neededUntil == null
+                      ? AppColors.muted
+                      : AppColors.text,
                 ),
                 onPressed: _pickDeadline,
                 icon: const Icon(Icons.event),
@@ -352,6 +430,28 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: AppColors.muted,
         ),
       ),
     );

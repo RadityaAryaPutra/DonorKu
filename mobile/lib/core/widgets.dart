@@ -49,6 +49,50 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Kotak pesan galat yang konsisten di semua formulir.
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF3C6C1)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.error_outline,
+              size: 18,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 13,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Memunculkan anak dengan fade dan geser halus. Item yang lebih bawah
 /// sedikit lebih lambat sehingga daftar terasa muncul berurutan.
 class FadeIn extends StatelessWidget {
