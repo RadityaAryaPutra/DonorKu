@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import '../auth/auth_provider.dart';
 
 class PendingRequest {
@@ -13,10 +14,13 @@ class PendingRequest {
     required this.patientInitial,
     required this.label,
     required this.unitsNeeded,
+    required this.unitsFulfilled,
     required this.hospitalName,
     required this.neededUntil,
+    required this.status,
     this.hospitalAddress,
     this.notes,
+    this.rejectionReason,
     this.requesterName,
     this.requesterPhone,
   });
@@ -25,9 +29,12 @@ class PendingRequest {
   final String patientInitial;
   final String label;
   final int unitsNeeded;
+  final int unitsFulfilled;
   final String hospitalName;
   final String? hospitalAddress;
   final String? notes;
+  final String? rejectionReason;
+  final String status;
   final DateTime neededUntil;
   final String? requesterName;
   final String? requesterPhone;
@@ -41,9 +48,12 @@ class PendingRequest {
       patientInitial: (json['patient_initial'] ?? '-').toString(),
       label: '${json['blood_type']}${json['rhesus']}',
       unitsNeeded: int.parse(json['units_needed'].toString()),
+      unitsFulfilled: int.tryParse('${json['units_fulfilled'] ?? 0}') ?? 0,
       hospitalName: json['hospital_name'] as String,
       hospitalAddress: json['hospital_address'] as String?,
       notes: json['notes'] as String?,
+      rejectionReason: json['rejection_reason'] as String?,
+      status: (json['status'] ?? '').toString(),
       neededUntil: DateTime.parse(json['needed_until'] as String).toLocal(),
       requesterName: requester['name'] as String?,
       requesterPhone: requester['phone'] as String?,
@@ -61,6 +71,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   final Dio _dio = ApiClient.instance.dio;
 
+  String _status = 'menunggu_verifikasi';
   List<PendingRequest> _items = [];
   bool _loading = true;
   String? _error;
@@ -74,7 +85,10 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<void> _load() async {
     try {
-      final res = await _dio.get('/admin/blood-requests');
+      final res = await _dio.get(
+        '/admin/blood-requests',
+        queryParameters: {'status': _status},
+      );
       final body = Map<String, dynamic>.from(res.data as Map);
       final items = (body['data'] as List)
           .map(
@@ -91,6 +105,16 @@ class _AdminScreenState extends State<AdminScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _changeStatus(String status) {
+    if (status == _status) return;
+    setState(() {
+      _status = status;
+      _loading = true;
+      _items = [];
+    });
+    _load();
   }
 
   Future<void> _act(
@@ -161,11 +185,23 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  String get _emptyTitle => switch (_status) {
+    'aktif' => 'Belum ada permintaan aktif',
+    'ditolak' => 'Belum ada permintaan ditolak',
+    _ => 'Semua permintaan sudah diperiksa',
+  };
+
+  String get _emptyMessage => switch (_status) {
+    'aktif' => 'Permintaan yang sudah diverifikasi akan muncul di sini.',
+    'ditolak' => 'Permintaan yang kamu tolak akan muncul di sini.',
+    _ => 'Tidak ada permintaan yang menunggu verifikasi saat ini.',
+  };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verifikasi permintaan'),
+        title: const Text('Panel admin'),
         actions: [
           IconButton(
             tooltip: 'Keluar',
@@ -181,6 +217,20 @@ class _AdminScreenState extends State<AdminScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: 'menunggu_verifikasi',
+                    label: Text('Menunggu'),
+                  ),
+                  ButtonSegment(value: 'aktif', label: Text('Aktif')),
+                  ButtonSegment(value: 'ditolak', label: Text('Ditolak')),
+                ],
+                selected: {_status},
+                onSelectionChanged: (s) => _changeStatus(s.first),
+              ),
+              const SizedBox(height: 16),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.only(top: 60),
@@ -189,26 +239,32 @@ class _AdminScreenState extends State<AdminScreen> {
               else if (_error != null)
                 Text(_error!, style: const TextStyle(color: AppColors.primary))
               else if (_items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 60),
-                  child: Center(
-                    child: Text(
-                      'Tidak ada permintaan yang menunggu verifikasi.',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ),
+                EmptyState(
+                  icon: Icons.fact_check_outlined,
+                  title: _emptyTitle,
+                  message: _emptyMessage,
                 )
-              else
+              else ...[
+                Text(
+                  '${_items.length} permintaan',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 for (final item in _items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _PendingCard(
+                    child: _RequestCard(
                       item: item,
                       busy: _busyId == item.id,
                       onVerify: () => _verify(item),
                       onReject: () => _reject(item),
                     ),
                   ),
+              ],
             ],
           ),
         ),
@@ -217,8 +273,8 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 }
 
-class _PendingCard extends StatelessWidget {
-  const _PendingCard({
+class _RequestCard extends StatelessWidget {
+  const _RequestCard({
     required this.item,
     required this.busy,
     required this.onVerify,
@@ -232,8 +288,11 @@ class _PendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pending = item.status == 'menunggu_verifikasi';
     final lines = <String>[
       'Pasien: ${item.patientInitial} · ${item.unitsNeeded} kantong',
+      if (item.status == 'aktif')
+        'Terpenuhi ${item.unitsFulfilled} dari ${item.unitsNeeded} kantong',
       if (item.hospitalAddress != null && item.hospitalAddress!.isNotEmpty)
         item.hospitalAddress!,
       'Dibutuhkan paling lambat ${formatDateTime(item.neededUntil)}',
@@ -293,32 +352,48 @@ class _PendingCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.teal,
+          if (item.status == 'ditolak' &&
+              item.rejectionReason != null &&
+              item.rejectionReason!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'Alasan penolakan: ${item.rejectionReason}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          if (pending) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.teal,
+                      minimumSize: const Size(0, 44),
+                    ),
+                    onPressed: busy ? null : onVerify,
+                    child: const Text('Verifikasi'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                  onPressed: busy ? null : onVerify,
-                  child: const Text('Verifikasi'),
+                  onPressed: busy ? null : onReject,
+                  child: const Text('Tolak'),
                 ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onPressed: busy ? null : onReject,
-                child: const Text('Tolak'),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );
