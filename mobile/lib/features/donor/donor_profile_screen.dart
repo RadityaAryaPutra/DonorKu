@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/dialogs.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import '../auth/auth_provider.dart';
 import 'donor_models.dart';
 import 'donor_provider.dart';
@@ -16,6 +18,7 @@ class DonorProfileScreen extends StatelessWidget {
     final donor = context.watch<DonorProvider>();
     final user = context.watch<AuthProvider>().user;
     final p = donor.profile;
+    final name = user?.name ?? '';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -28,10 +31,72 @@ class DonorProfileScreen extends StatelessWidget {
             letterSpacing: -0.5,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${user?.name ?? ''} · ${user?.email ?? ''}',
-          style: const TextStyle(color: AppColors.muted),
+        const SizedBox(height: 16),
+        FadeIn(
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: AppColors.primarySoft,
+                  child: Text(
+                    name.isEmpty ? '?' : name[0].toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        user?.email ?? '',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (p != null)
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      p.label,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 20),
         if (!donor.initialized)
@@ -47,15 +112,43 @@ class DonorProfileScreen extends StatelessWidget {
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
           ),
-          onPressed: () => context.read<AuthProvider>().logout(),
+          onPressed: () async {
+            final auth = context.read<AuthProvider>();
+            final ok = await confirmDialog(
+              context,
+              title: 'Keluar dari akun?',
+              message: 'Kamu perlu masuk lagi untuk melanjutkan.',
+              confirmLabel: 'Keluar',
+            );
+            if (ok) auth.logout();
+          },
           icon: const Icon(Icons.logout),
           label: const Text('Keluar'),
         ),
       ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, bottom: 10),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: AppColors.muted,
+        ),
+      ),
     );
   }
 }
@@ -168,21 +261,29 @@ class _ProfileFormState extends State<_ProfileForm> {
     );
   }
 
+  String? get _eligibilityHint {
+    final last = _lastDonation;
+    if (last == null) return null;
+    final next = last.add(const Duration(days: 90));
+    if (next.isAfter(DateTime.now())) {
+      return 'Kamu layak mendonor lagi pada ${formatDate(next)} (jeda 90 hari).';
+    }
+    return 'Jeda 90 hari sejak donor terakhir sudah terpenuhi.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final saving = context.watch<DonorProvider>().saving;
+    final hint = _eligibilityHint;
 
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Golongan darah',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
+          const _SectionTitle('Golongan darah'),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 'A', label: Text('A')),
               ButtonSegment(value: 'B', label: Text('B')),
@@ -192,32 +293,28 @@ class _ProfileFormState extends State<_ProfileForm> {
             selected: {_bloodType},
             onSelectionChanged: (s) => setState(() => _bloodType = s.first),
           ),
-          const SizedBox(height: 16),
-          const Text('Rhesus', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: '+', label: Text('Positif (+)')),
-              ButtonSegment(value: '-', label: Text('Negatif (-)')),
+              ButtonSegment(value: '+', label: Text('Rhesus positif (+)')),
+              ButtonSegment(value: '-', label: Text('Rhesus negatif (-)')),
             ],
             selected: {_rhesus},
             onSelectionChanged: (s) => setState(() => _rhesus = s.first),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Donor terakhir',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
+          const _SectionTitle('Donor terakhir'),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    alignment: Alignment.centerLeft,
+                    backgroundColor: Colors.white,
+                    foregroundColor: _lastDonation == null
+                        ? AppColors.muted
+                        : AppColors.text,
                   ),
                   onPressed: _pickDate,
                   icon: const Icon(Icons.event),
@@ -236,10 +333,21 @@ class _ProfileFormState extends State<_ProfileForm> {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
-          const Text('Lokasi', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                hint,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          const _SectionTitle('Lokasi'),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: TextFormField(
@@ -266,21 +374,44 @@ class _ProfileFormState extends State<_ProfileForm> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           TextButton.icon(
             onPressed: _locating ? null : _useMyLocation,
-            icon: const Icon(Icons.my_location),
+            icon: _locating
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
             label: Text(
               _locating ? 'Mencari lokasi...' : 'Gunakan lokasi saya',
             ),
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Bersedia dihubungi'),
-            value: _available,
-            onChanged: (v) => setState(() => _available = v),
+          const Text(
+            'Lokasi dipakai untuk mencari permintaan di dekatmu. Pemohon hanya melihat jarak, bukan koordinatmu.',
+            style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.muted),
           ),
-          const SizedBox(height: 8),
+          const _SectionTitle('Ketersediaan'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFD9CCC8)),
+            ),
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Bersedia dihubungi',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text('Matikan jika sedang tidak bisa mendonor.'),
+              value: _available,
+              onChanged: (v) => setState(() => _available = v),
+            ),
+          ),
+          const SizedBox(height: 20),
           FilledButton(
             onPressed: saving ? null : _save,
             child: saving

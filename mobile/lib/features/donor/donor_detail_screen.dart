@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import 'donor_models.dart';
 import 'donor_provider.dart';
 
@@ -31,6 +32,13 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
     });
   }
 
+  String get _actionKey {
+    final result = _result;
+    if (result == null) return 'idle';
+    if (result.error == null && !result.alreadyResponded) return 'done';
+    return 'retry';
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -44,140 +52,148 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 76,
-                    height: 76,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Text(
-                      item.label,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+            FadeIn(
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Text(
+                        item.label,
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (urgent)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'MENDESAK',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (urgent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'MENDESAK',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
-                          ),
-                        const SizedBox(height: 6),
-                        Text(
-                          remaining[0].toUpperCase() + remaining.substring(1),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF5A1710),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.verified_user,
-                              size: 16,
-                              color: AppColors.teal,
+                          const SizedBox(height: 6),
+                          Text(
+                            remaining[0].toUpperCase() + remaining.substring(1),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF5A1710),
                             ),
-                            SizedBox(width: 6),
-                            Text(
-                              'Terverifikasi admin',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
+                          ),
+                          const SizedBox(height: 6),
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.verified_user,
+                                size: 16,
                                 color: AppColors.teal,
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                              SizedBox(width: 6),
+                              Text(
+                                'Terverifikasi admin',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.teal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  _InfoRow('Rumah sakit', item.hospitalName),
-                  if (item.hospitalAddress != null &&
-                      item.hospitalAddress!.isNotEmpty)
-                    _InfoRow('Alamat', item.hospitalAddress!),
-                  _InfoRow(
-                    'Jarak',
-                    '${formatKm(item.distanceKm)} dari lokasimu',
-                  ),
-                  _InfoRow('Kebutuhan', '${item.unitsLeft} kantong'),
-                  _InfoRow(
-                    'Batas waktu',
-                    formatDateTime(item.neededUntil),
-                    last: true,
-                  ),
-                ],
+            FadeIn(
+              index: 1,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    _InfoRow('Rumah sakit', item.hospitalName),
+                    if (item.hospitalAddress != null &&
+                        item.hospitalAddress!.isNotEmpty)
+                      _InfoRow('Alamat', item.hospitalAddress!),
+                    _InfoRow(
+                      'Jarak',
+                      '${formatKm(item.distanceKm)} dari lokasimu',
+                    ),
+                    _InfoRow('Kebutuhan', '${item.unitsLeft} kantong'),
+                    _InfoRow(
+                      'Batas waktu',
+                      formatDateTime(item.neededUntil),
+                      last: true,
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.tealSoft,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'KECOCOKAN DENGANMU',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: Color(0xFF0B5A4D),
+            FadeIn(
+              index: 2,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.tealSoft,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'KECOCOKAN DENGANMU',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: Color(0xFF0B5A4D),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 10),
-                  _Check('Golongan darahmu cocok dengan permintaan ini'),
-                  _Check('Status kelayakan: layak mendonor'),
-                  _Check('Berada dalam radius pencarianmu'),
-                ],
+                    SizedBox(height: 10),
+                    _Check('Golongan darahmu cocok dengan permintaan ini'),
+                    _Check('Status kelayakan: layak mendonor'),
+                    _Check('Berada dalam radius pencarianmu'),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -199,7 +215,14 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            ..._buildActions(result),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: Column(
+                key: ValueKey(_actionKey),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _buildActions(result),
+              ),
+            ),
           ],
         ),
       ),
@@ -213,20 +236,26 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
 
     return [
       if (result != null && result.alreadyResponded)
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12),
-          child: Text(
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.amberSoft,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Text(
             'Kamu sudah menyatakan bersedia untuk permintaan ini. Pemohon akan menghubungimu setelah menyetujui.',
-            style: TextStyle(color: AppColors.amber, height: 1.4),
+            style: TextStyle(
+              color: AppColors.amber,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       if (result != null && result.error != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            result.error!,
-            style: const TextStyle(color: AppColors.primary),
-          ),
+          child: ErrorBanner(result.error!),
         ),
       FilledButton(
         onPressed: _sending ? null : _respond,
@@ -243,12 +272,7 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
       ),
       const SizedBox(height: 8),
       OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Tidak bisa saat ini'),
       ),
@@ -342,15 +366,23 @@ class _ContactCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Terima kasih, kesediaanmu sudah dicatat.',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.teal,
-            ),
+          const Row(
+            children: [
+              Icon(Icons.check_circle, color: AppColors.teal),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Terima kasih, kesediaanmu sudah dicatat.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.teal,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           const Text('Hubungi pemohon untuk berkoordinasi:'),
           const SizedBox(height: 8),
           Text(
@@ -380,9 +412,6 @@ class _ContactCard extends StatelessWidget {
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
                   ),
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
