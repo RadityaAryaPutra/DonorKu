@@ -24,6 +24,15 @@ class DonorKuApp extends StatelessWidget {
         title: 'DonorKu',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFFF1E9E5),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ClipRect(child: child ?? const SizedBox.shrink()),
+            ),
+          ),
+        ),
         home: const _Root(),
       ),
     );
