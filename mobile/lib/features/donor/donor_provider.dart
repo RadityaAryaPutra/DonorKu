@@ -9,6 +9,7 @@ class DonorProvider extends ChangeNotifier {
 
   DonorProfileData? profile;
   NearbyResult? nearby;
+  List<MyResponse> history = [];
   bool loading = false;
   bool initialized = false;
   bool saving = false;
@@ -28,6 +29,15 @@ class DonorProvider extends ChangeNotifier {
       } else {
         nearby = null;
       }
+
+      history = await _repo.fetchMyResponses();
+      respondedIds
+        ..clear()
+        ..addAll(
+          history
+              .where((r) => r.status != 'dibatalkan')
+              .map((r) => r.requestId),
+        );
     } catch (e) {
       error = apiErrorMessage(e);
     } finally {
@@ -68,9 +78,20 @@ class DonorProvider extends ChangeNotifier {
       final result = await _repo.respond(requestId);
       respondedIds.add(requestId);
       notifyListeners();
+      load();
       return result;
     } catch (e) {
       return RespondResult(error: apiErrorMessage(e));
+    }
+  }
+
+  Future<String?> cancelResponse(int responseId) async {
+    try {
+      await _repo.cancelResponse(responseId);
+      await load();
+      return null;
+    } catch (e) {
+      return apiErrorMessage(e);
     }
   }
 }

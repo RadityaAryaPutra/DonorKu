@@ -69,4 +69,16 @@ class DonorRepository {
       rethrow;
     }
   }
+
+  Future<List<MyResponse>> fetchMyResponses() async {
+    final res = await _dio.get('/my-responses');
+    final body = Map<String, dynamic>.from(res.data as Map);
+    return (body['data'] as List)
+        .map((e) => MyResponse.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<void> cancelResponse(int responseId) async {
+    await _dio.post('/responses/$responseId/cancel');
+  }
 }

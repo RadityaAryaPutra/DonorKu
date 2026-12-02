@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import 'donor_history_screen.dart';
 import 'donor_home_screen.dart';
 import 'donor_profile_screen.dart';
 import 'donor_provider.dart';
@@ -25,7 +26,8 @@ class _DonorShellState extends State<DonorShell> {
           child: IndexedStack(
             index: _index,
             children: [
-              DonorHomeScreen(onOpenProfile: () => setState(() => _index = 1)),
+              DonorHomeScreen(onOpenProfile: () => setState(() => _index = 2)),
+              const DonorHistoryScreen(),
               const DonorProfileScreen(),
             ],
           ),
@@ -42,6 +44,11 @@ class _DonorShellState extends State<DonorShell> {
                 icon: Icon(Icons.home_outlined),
                 selectedIcon: Icon(Icons.home),
                 label: 'Beranda',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history),
+                selectedIcon: Icon(Icons.history_toggle_off),
+                label: 'Riwayat',
               ),
               NavigationDestination(
                 icon: Icon(Icons.person_outline),
