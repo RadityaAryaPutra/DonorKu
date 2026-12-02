@@ -29,7 +29,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/matching/requests', [MatchingController::class, 'nearby']);
 
+    Route::get('/my-responses', [DonorResponseController::class, 'index']);
     Route::post('/blood-requests/{bloodRequest}/respond', [DonorResponseController::class, 'store']);
+    Route::post('/responses/{requestResponse}/cancel', [DonorResponseController::class, 'cancel']);
 
     Route::get('/blood-requests/{bloodRequest}/responses', [RequesterResponseController::class, 'index']);
     Route::post('/responses/{requestResponse}/approve', [RequesterResponseController::class, 'approve']);
