@@ -10,6 +10,46 @@ use Illuminate\Http\Request;
 
 class DonorResponseController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'pendonor', 403, 'Hanya pendonor yang dapat mengakses ini.');
+
+        $responses = RequestResponse::with('bloodRequest.requester:id,name,phone')
+            ->where('donor_id', $user->id)
+            ->latest('id')
+            ->get()
+            ->filter(fn (RequestResponse $response) => $response->bloodRequest !== null);
+
+        $data = $responses->map(function (RequestResponse $response) {
+            $bloodRequest = $response->bloodRequest;
+            $showContact = in_array($response->status, ['bersedia', 'disetujui', 'selesai'], true);
+
+            return [
+                'id' => $response->id,
+                'status' => $response->status,
+                'created_at' => $response->created_at,
+                'request' => [
+                    'id' => $bloodRequest->id,
+                    'blood_type' => $bloodRequest->blood_type,
+                    'rhesus' => $bloodRequest->rhesus,
+                    'units_needed' => $bloodRequest->units_needed,
+                    'units_fulfilled' => $bloodRequest->units_fulfilled,
+                    'hospital_name' => $bloodRequest->hospital_name,
+                    'hospital_address' => $bloodRequest->hospital_address,
+                    'needed_until' => $bloodRequest->needed_until,
+                    'status' => $bloodRequest->status,
+                ],
+                'contact' => $showContact ? [
+                    'name' => $bloodRequest->requester->name,
+                    'phone' => $bloodRequest->requester->phone,
+                ] : null,
+            ];
+        });
+
+        return response()->json(['data' => $data->values()]);
+    }
+
     public function store(Request $request, BloodRequest $bloodRequest): JsonResponse
     {
         $user = $request->user();
@@ -66,5 +106,30 @@ class DonorResponseController extends Controller
                 'phone' => $requester->phone,
             ],
         ], 201);
+    }
+
+    public function cancel(Request $request, RequestResponse $requestResponse): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            (int) $requestResponse->donor_id === (int) $user->id,
+            403,
+            'Kamu tidak berhak membatalkan tanggapan ini.'
+        );
+
+        abort_unless(
+            in_array($requestResponse->status, ['bersedia', 'disetujui'], true),
+            422,
+            'Tanggapan ini tidak dapat dibatalkan.'
+        );
+
+        $requestResponse->status = 'dibatalkan';
+        $requestResponse->save();
+
+        return response()->json([
+            'message' => 'Tanggapan dibatalkan.',
+            'data' => $requestResponse,
+        ]);
     }
 }
