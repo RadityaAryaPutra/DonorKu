@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BloodRequest;
+use App\Models\DonorProfile;
+use App\Models\User;
+use App\Notifications\AppNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AdminBloodRequestController extends Controller
 {
+    private const NOTIFY_RADIUS_KM = 20;
+
     public function index(Request $request): JsonResponse
     {
         $this->ensureAdmin($request);
@@ -40,6 +45,15 @@ class AdminBloodRequestController extends Controller
         $bloodRequest->rejection_reason = null;
         $bloodRequest->save();
 
+        $bloodRequest->requester?->notify(new AppNotification(
+            'request_verified',
+            'Permintaan diverifikasi',
+            "Permintaan darah di {$bloodRequest->hospital_name} sudah aktif dan terlihat oleh pendonor di sekitar.",
+            $bloodRequest->id,
+        ));
+
+        $this->notifyMatchingDonors($bloodRequest);
+
         return response()->json([
             'message' => 'Permintaan diverifikasi dan kini aktif.',
             'data' => $bloodRequest,
@@ -61,10 +75,47 @@ class AdminBloodRequestController extends Controller
         $bloodRequest->rejection_reason = $data['rejection_reason'];
         $bloodRequest->save();
 
+        $bloodRequest->requester?->notify(new AppNotification(
+            'request_rejected',
+            'Permintaan ditolak',
+            "Permintaan darah di {$bloodRequest->hospital_name} ditolak admin. Alasan: {$data['rejection_reason']}",
+            $bloodRequest->id,
+        ));
+
         return response()->json([
             'message' => 'Permintaan ditolak.',
             'data' => $bloodRequest,
         ]);
+    }
+
+    private function notifyMatchingDonors(BloodRequest $bloodRequest): void
+    {
+        $label = $bloodRequest->blood_type.$bloodRequest->rhesus;
+
+        $profiles = DonorProfile::query()
+            ->where('is_available', true)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereRaw(
+                'ST_Distance_Sphere(point(longitude, latitude), point(?, ?)) <= ?',
+                [$bloodRequest->longitude, $bloodRequest->latitude, self::NOTIFY_RADIUS_KM * 1000]
+            )
+            ->get()
+            ->filter(fn (DonorProfile $profile) => $profile->eligibility()[0]
+                && $profile->canDonateTo($bloodRequest));
+
+        if ($profiles->isEmpty()) {
+            return;
+        }
+
+        User::whereIn('id', $profiles->pluck('user_id'))
+            ->get()
+            ->each(fn (User $donor) => $donor->notify(new AppNotification(
+                'new_request',
+                "Butuh darah {$label} di dekatmu",
+                "{$bloodRequest->hospital_name} membutuhkan {$bloodRequest->units_needed} kantong darah {$label}. Buka Beranda untuk menanggapi.",
+                $bloodRequest->id,
+            )));
     }
 
     private function ensureAdmin(Request $request): void

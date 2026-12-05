@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BloodRequest;
 use App\Models\RequestResponse;
+use App\Notifications\AppNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -98,6 +99,13 @@ class DonorResponseController extends Controller
 
         $requester = $bloodRequest->requester;
 
+        $requester->notify(new AppNotification(
+            'donor_willing',
+            'Ada pendonor yang bersedia',
+            "{$user->name} bersedia mendonor untuk permintaan di {$bloodRequest->hospital_name}. Buka detail permintaan untuk menyetujui.",
+            $bloodRequest->id,
+        ));
+
         return response()->json([
             'message' => 'Terima kasih, kesediaanmu sudah dicatat.',
             'data' => $response,
@@ -126,6 +134,14 @@ class DonorResponseController extends Controller
 
         $requestResponse->status = 'dibatalkan';
         $requestResponse->save();
+
+        $bloodRequest = $requestResponse->bloodRequest;
+        $bloodRequest?->requester?->notify(new AppNotification(
+            'donor_cancelled',
+            'Pendonor membatalkan',
+            "{$user->name} membatalkan kesediaannya untuk permintaan di {$bloodRequest->hospital_name}.",
+            $bloodRequest->id,
+        ));
 
         return response()->json([
             'message' => 'Tanggapan dibatalkan.',
