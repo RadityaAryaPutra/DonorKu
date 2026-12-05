@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminBloodRequestController;
+use App\Http\Controllers\Api\AdminStatsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BloodRequestController;
 use App\Http\Controllers\Api\DonorProfileController;
@@ -24,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/blood-requests', [BloodRequestController::class, 'index']);
     Route::get('/blood-requests/{bloodRequest}', [BloodRequestController::class, 'show']);
 
+    Route::get('/admin/stats', AdminStatsController::class);
     Route::get('/admin/blood-requests', [AdminBloodRequestController::class, 'index']);
     Route::post('/admin/blood-requests/{bloodRequest}/verify', [AdminBloodRequestController::class, 'verify']);
     Route::post('/admin/blood-requests/{bloodRequest}/reject', [AdminBloodRequestController::class, 'reject']);

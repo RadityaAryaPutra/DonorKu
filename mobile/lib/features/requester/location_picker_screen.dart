@@ -53,7 +53,6 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     maxZoom: 18,
                     interactionOptions: const InteractionOptions(
                       flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      scrollWheelVelocity: 0.03,
                     ),
                     onTap: (_, point) => setState(() => _picked = point),
                   ),
