@@ -68,6 +68,8 @@ class NearbyRequest {
     required this.unitsFulfilled,
     required this.hospitalName,
     this.hospitalAddress,
+    this.latitude,
+    this.longitude,
     required this.neededUntil,
     required this.distanceKm,
   });
@@ -79,11 +81,14 @@ class NearbyRequest {
   final int unitsFulfilled;
   final String hospitalName;
   final String? hospitalAddress;
+  final double? latitude;
+  final double? longitude;
   final DateTime neededUntil;
   final double distanceKm;
 
   String get label => '$bloodType$rhesus';
   int get unitsLeft => unitsNeeded - unitsFulfilled;
+  bool get hasLocation => latitude != null && longitude != null;
 
   factory NearbyRequest.fromJson(Map<String, dynamic> json) => NearbyRequest(
     id: json['id'] as int,
@@ -93,6 +98,8 @@ class NearbyRequest {
     unitsFulfilled: json['units_fulfilled'] as int,
     hospitalName: json['hospital_name'] as String,
     hospitalAddress: json['hospital_address'] as String?,
+    latitude: _toDouble(json['latitude']),
+    longitude: _toDouble(json['longitude']),
     neededUntil: DateTime.parse(json['needed_until'] as String).toLocal(),
     distanceKm: _toDouble(json['distance_km']) ?? 0,
   );

@@ -61,6 +61,8 @@ class MatchingController extends Controller
                 'units_fulfilled' => $item->units_fulfilled,
                 'hospital_name' => $item->hospital_name,
                 'hospital_address' => $item->hospital_address,
+                'latitude' => (float) $item->latitude,
+                'longitude' => (float) $item->longitude,
                 'needed_until' => $item->needed_until,
                 'distance_km' => round((float) $item->distance_km, 1),
             ];
