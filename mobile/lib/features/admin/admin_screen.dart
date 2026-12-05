@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../auth/auth_provider.dart';
+import 'admin_stats_tab.dart';
 
 class PendingRequest {
   const PendingRequest({
@@ -71,6 +72,7 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   final Dio _dio = ApiClient.instance.dio;
 
+  int _tab = 0;
   String _status = 'menunggu_verifikasi';
   List<PendingRequest> _items = [];
   bool _loading = true;
@@ -201,7 +203,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Panel admin'),
+        title: Text(_tab == 0 ? 'Statistik' : 'Verifikasi permintaan'),
         actions: [
           IconButton(
             tooltip: 'Keluar',
@@ -211,66 +213,91 @@ class _AdminScreenState extends State<AdminScreen> {
         ],
       ),
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: 'menunggu_verifikasi',
-                    label: Text('Menunggu'),
-                  ),
-                  ButtonSegment(value: 'aktif', label: Text('Aktif')),
-                  ButtonSegment(value: 'ditolak', label: Text('Ditolak')),
-                ],
-                selected: {_status},
-                onSelectionChanged: (s) => _changeStatus(s.first),
+        child: _tab == 0 ? const AdminStatsTab() : _buildVerifyTab(),
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              selectedIcon: Icon(Icons.insights),
+              label: 'Statistik',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.fact_check_outlined),
+              selectedIcon: Icon(Icons.fact_check),
+              label: 'Verifikasi',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVerifyTab() {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: 'menunggu_verifikasi',
+                label: Text('Menunggu'),
               ),
-              const SizedBox(height: 16),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 60),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null)
-                ErrorBanner(_error!)
-              else if (_items.isEmpty)
-                EmptyState(
-                  icon: Icons.fact_check_outlined,
-                  title: _emptyTitle,
-                  message: _emptyMessage,
-                )
-              else ...[
-                Text(
-                  '${_items.length} permintaan',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.muted,
+              ButtonSegment(value: 'aktif', label: Text('Aktif')),
+              ButtonSegment(value: 'ditolak', label: Text('Ditolak')),
+            ],
+            selected: {_status},
+            onSelectionChanged: (s) => _changeStatus(s.first),
+          ),
+          const SizedBox(height: 16),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.only(top: 60),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            ErrorBanner(_error!)
+          else if (_items.isEmpty)
+            EmptyState(
+              icon: Icons.fact_check_outlined,
+              title: _emptyTitle,
+              message: _emptyMessage,
+            )
+          else ...[
+            Text(
+              '${_items.length} permintaan',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final (i, item) in _items.indexed)
+              FadeIn(
+                index: i,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _RequestCard(
+                    item: item,
+                    busy: _busyId == item.id,
+                    onVerify: () => _verify(item),
+                    onReject: () => _reject(item),
                   ),
                 ),
-                const SizedBox(height: 10),
-                for (final (i, item) in _items.indexed)
-                  FadeIn(
-                    index: i,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _RequestCard(
-                        item: item,
-                        busy: _busyId == item.id,
-                        onVerify: () => _verify(item),
-                        onReject: () => _reject(item),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
+              ),
+          ],
+        ],
       ),
     );
   }
