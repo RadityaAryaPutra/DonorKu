@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -167,9 +169,18 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
                 ),
               ),
             ),
+            if (item.hasLocation) ...[
+              const SizedBox(height: 12),
+              FadeIn(
+                index: 2,
+                child: _HospitalMap(
+                  point: LatLng(item.latitude!, item.longitude!),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             FadeIn(
-              index: 2,
+              index: 3,
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -277,6 +288,104 @@ class _DonorDetailScreenState extends State<DonorDetailScreen> {
         child: const Text('Tidak bisa saat ini'),
       ),
     ];
+  }
+}
+
+/// Peta kecil lokasi rumah sakit (hanya tampilan) dengan tombol rute.
+class _HospitalMap extends StatelessWidget {
+  const _HospitalMap({required this.point});
+
+  final LatLng point;
+
+  Future<void> _openRoute() async {
+    final uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1'
+      '&destination=${point.latitude},${point.longitude}',
+    );
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+            child: SizedBox(
+              height: 190,
+              child: Stack(
+                children: [
+                  FlutterMap(
+                    options: MapOptions(
+                      initialCenter: point,
+                      initialZoom: 15,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.none,
+                      ),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.example.donorku',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: point,
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(
+                              Icons.location_on,
+                              size: 44,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      color: Colors.white70,
+                      child: const Text(
+                        '© OpenStreetMap contributors',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+              ),
+              onPressed: _openRoute,
+              icon: const Icon(Icons.directions_outlined),
+              label: const Text('Buka rute di peta'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

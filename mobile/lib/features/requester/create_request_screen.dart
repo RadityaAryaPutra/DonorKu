@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import 'location_picker_screen.dart';
 import 'requester_provider.dart';
 
 class CreateRequestScreen extends StatefulWidget {
@@ -111,6 +113,22 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
     } finally {
       if (mounted) setState(() => _locating = false);
     }
+  }
+
+  Future<void> _pickOnMap() async {
+    final lat = double.tryParse(_lat.text.trim().replaceAll(',', '.'));
+    final lng = double.tryParse(_lng.text.trim().replaceAll(',', '.'));
+    final initial = (lat != null && lng != null) ? LatLng(lat, lng) : null;
+
+    final result = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(builder: (_) => LocationPickerScreen(initial: initial)),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() {
+      _lat.text = result.latitude.toStringAsFixed(6);
+      _lng.text = result.longitude.toStringAsFixed(6);
+    });
   }
 
   Future<void> _submit() async {
@@ -350,18 +368,28 @@ class _CreateRequestScreenState extends State<CreateRequestScreen> {
                 ],
               ),
               const SizedBox(height: 4),
-              TextButton.icon(
-                onPressed: _locating ? null : _useMyLocation,
-                icon: _locating
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location),
-                label: Text(
-                  _locating ? 'Mencari lokasi...' : 'Gunakan lokasi saya',
-                ),
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: _pickOnMap,
+                    icon: const Icon(Icons.map_outlined),
+                    label: const Text('Pilih di peta'),
+                  ),
+                  TextButton.icon(
+                    onPressed: _locating ? null : _useMyLocation,
+                    icon: _locating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.my_location),
+                    label: Text(
+                      _locating ? 'Mencari lokasi...' : 'Gunakan lokasi saya',
+                    ),
+                  ),
+                ],
               ),
               const _SectionTitle('Waktu dan catatan'),
               const Text(
