@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BloodRequestController;
 use App\Http\Controllers\Api\DonorProfileController;
 use App\Http\Controllers\Api\DonorResponseController;
 use App\Http\Controllers\Api\MatchingController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\RequesterResponseController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,4 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/responses/{requestResponse}/approve', [RequesterResponseController::class, 'approve']);
     Route::post('/responses/{requestResponse}/reject', [RequesterResponseController::class, 'reject']);
     Route::post('/responses/{requestResponse}/complete', [RequesterResponseController::class, 'complete']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read']);
 });

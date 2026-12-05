@@ -7,6 +7,7 @@ use App\Models\BloodRequest;
 use App\Models\DonationHistory;
 use App\Models\DonorProfile;
 use App\Models\RequestResponse;
+use App\Notifications\AppNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,13 @@ class RequesterResponseController extends Controller
         $requestResponse->status = 'disetujui';
         $requestResponse->save();
 
+        $requestResponse->donor->notify(new AppNotification(
+            'response_approved',
+            'Kesediaanmu disetujui',
+            "Pemohon di {$bloodRequest->hospital_name} menyetujuimu. Hubungi pemohon untuk berkoordinasi.",
+            $bloodRequest->id,
+        ));
+
         return response()->json([
             'message' => 'Pendonor disetujui.',
             'data' => $requestResponse,
@@ -75,12 +83,19 @@ class RequesterResponseController extends Controller
 
     public function reject(Request $request, RequestResponse $requestResponse): JsonResponse
     {
-        $this->ownedRequest($request, $requestResponse);
+        $bloodRequest = $this->ownedRequest($request, $requestResponse);
 
         abort_unless($requestResponse->status === 'bersedia', 422, 'Pendonor ini tidak dalam status menunggu persetujuan.');
 
         $requestResponse->status = 'ditolak';
         $requestResponse->save();
+
+        $requestResponse->donor->notify(new AppNotification(
+            'response_rejected',
+            'Kesediaanmu belum dipilih',
+            "Pemohon di {$bloodRequest->hospital_name} tidak memilih kesediaanmu kali ini. Terima kasih sudah bersedia.",
+            $bloodRequest->id,
+        ));
 
         return response()->json([
             'message' => 'Pendonor ditolak.',
@@ -122,6 +137,13 @@ class RequesterResponseController extends Controller
 
             $locked->save();
         });
+
+        $requestResponse->donor->notify(new AppNotification(
+            'donation_completed',
+            'Donor tercatat, terima kasih!',
+            "Donormu untuk permintaan di {$bloodRequest->hospital_name} sudah tercatat. Kamu dapat mendonor lagi setelah 90 hari.",
+            $bloodRequest->id,
+        ));
 
         return response()->json([
             'message' => 'Donor ditandai selesai.',
